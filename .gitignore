@@ -1,0 +1,22 @@
+# Dependencies
+frontend/node_modules/
+backend/vendor/
+
+# Build outputs
+frontend/dist/
+*.tsbuildinfo
+
+# Local environment files (never commit secrets)
+.env
+frontend/.env
+frontend/.env.local
+backend/.env
+
+# Laravel caches & logs
+backend/storage/*.key
+backend/storage/logs/*.log
+backend/bootstrap/cache/*.php
+
+# OS files
+.DS_Store
+Thumbs.db
