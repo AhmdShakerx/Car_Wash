@@ -1,18 +1,46 @@
 # Dependencies
-frontend/node_modules/
-backend/vendor/
+node_modules/
+**/node_modules/
+vendor/
+**/vendor/
 
-# Build outputs
+# Build outputs & archives
 frontend/dist/
 *.tsbuildinfo
+backend.zip
+*.zip
 
-# Local environment files (never commit secrets)
+# Local environment files (never commit secrets, keep .env.example)
 .env
+.env.*
+!.env.example
+**/!.env.example
 frontend/.env
-frontend/.env.local
+frontend/.env.*
+!frontend/.env.example
 backend/.env
+backend/.env.*
+!backend/.env.example
+render.env
+.neon
 
-# Laravel caches & logs
+# Apple Wallet & Google Wallet certificates, keys & service accounts
+*.p12
+*.pfx
+*.pem
+*.cer
+*.csr
+*.key
+*.pkpass
+service-account*.json
+*service_account*.json
+*credentials*.json
+backend/storage/app/wallet/
+backend/storage/app/wallet_tmp/
+
+# Laravel caches, keys & logs
+storage/*.key
+**/storage/*.key
 backend/storage/*.key
 backend/storage/logs/*.log
 backend/bootstrap/cache/*.php

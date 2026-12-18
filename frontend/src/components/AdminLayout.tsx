@@ -1,4 +1,4 @@
-import { Bell, Car, LogOut, Settings } from 'lucide-react';
+import { BarChart3, Bell, Car, LogOut, Settings } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
@@ -26,7 +26,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     <div className="min-h-screen bg-stoneBg text-charcoal">
       <header className="sticky top-0 z-30 border-b border-hairline bg-alabaster">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
             <Link to="/admin" className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-control bg-asphalt text-alabaster">
                 <Car className="h-5 w-5" />
@@ -35,14 +35,18 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 <div className="text-sm font-bold leading-tight text-charcoal">
                   نظام ولاء المغسلة
                 </div>
-                <div className="text-[11px] text-slateMuted">لوحة تحكم الإدارة</div>
+                <div className="text-[11px] text-slateMuted">لوحة تحكم الإدارة والكاشير</div>
               </div>
             </Link>
 
-            <nav className="flex items-center gap-1.5">
+            <nav className="flex flex-wrap items-center gap-1.5">
               <NavLink to="/admin" end className={navLinkClass}>
                 <Car className="h-4 w-4" />
-                <span>السيارات</span>
+                <span>السيارات والكاشير</span>
+              </NavLink>
+              <NavLink to="/admin/analytics" className={navLinkClass}>
+                <BarChart3 className="h-4 w-4" />
+                <span>التحليلات</span>
               </NavLink>
               <NavLink to="/admin/notifications" className={navLinkClass}>
                 <Bell className="h-4 w-4" />
@@ -50,7 +54,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               </NavLink>
               <NavLink to="/admin/settings" className={navLinkClass}>
                 <Settings className="h-4 w-4" />
-                <span>القواعد والعروض</span>
+                <span>القواعد والموقع والعروض</span>
               </NavLink>
             </nav>
           </div>

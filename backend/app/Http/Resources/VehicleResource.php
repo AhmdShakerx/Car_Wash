@@ -14,6 +14,8 @@ class VehicleResource extends JsonResource
     {
         $settings = LoyaltySetting::current();
         $washEnum = $this->last_wash_type ? WashType::tryFrom($this->last_wash_type) : null;
+        $isVip = $this->isVip($settings->vip_washes_threshold);
+        $washedToday = $this->last_wash_at?->isToday() ?? false;
 
         return [
             'id' => $this->id,
@@ -25,9 +27,16 @@ class VehicleResource extends JsonResource
             'notes' => $this->notes,
             'current_stamps' => $this->current_stamps,
             'paid_washes_required' => $settings->paid_washes_required,
+            'remaining_for_free' => $this->remainingWashesForFree($settings->paid_washes_required),
             'total_washes' => $this->total_washes,
             'free_washes_available' => $this->free_washes_available,
             'total_free_washes_redeemed' => $this->total_free_washes_redeemed,
+            'is_vip' => $isVip,
+            'vip_tier_label' => $isVip ? ($settings->vip_tier_label ?: 'VIP Gold') : null,
+            'washed_today' => $washedToday,
+            'customer_vehicles_count' => (int) ($this->customer_vehicles_count ?? 1),
+            'has_apple_wallet' => $this->apple_wallet_added_at !== null,
+            'has_google_wallet' => $this->google_wallet_added_at !== null,
             'last_wash_at' => $this->last_wash_at?->toIso8601String(),
             'last_wash_type' => $this->last_wash_type,
             'last_wash_type_label' => $washEnum?->labelAr(),

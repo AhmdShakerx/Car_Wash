@@ -1,4 +1,5 @@
 import type {
+  AdminAnalytics,
   AdminUser,
   DashboardStats,
   LoyaltySettings,
@@ -7,13 +8,14 @@ import type {
   PublicCard,
   Vehicle,
   VehicleFilter,
+  WashReceipt,
   WashType,
 } from '../types/api';
 
 const rawApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:8000/api')
   .trim()
   .replace(/\/+$/, '');
-const API_BASE = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
+export const API_BASE = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
 const TOKEN_KEY = 'carwash_admin_token';
 
 export function getAuthToken(): string | null {
@@ -31,11 +33,18 @@ export function setAuthToken(token: string | null): void {
 export class ApiError extends Error {
   status: number;
   errors?: Record<string, string[]>;
+  payload?: Record<string, unknown>;
 
-  constructor(message: string, status: number, errors?: Record<string, string[]>) {
+  constructor(
+    message: string,
+    status: number,
+    errors?: Record<string, string[]>,
+    payload?: Record<string, unknown>
+  ) {
     super(message);
     this.status = status;
     this.errors = errors;
+    this.payload = payload;
   }
 }
 
@@ -75,7 +84,8 @@ async function request<T>(
     throw new ApiError(
       firstFieldError || data?.message || 'حدث خطأ أثناء الاتصال بالخادم.',
       res.status,
-      data?.errors
+      data?.errors,
+      data
     );
   }
 
@@ -84,10 +94,36 @@ async function request<T>(
 
 export const api = {
   // Public Customer Card
-  getPublicCard: async (qrToken: string): Promise<PublicCard> => {
-    const res = await request<{ data: PublicCard }>(`/card/${encodeURIComponent(qrToken)}`);
+  getPublicCard: async (qrToken: string, fromSource?: string): Promise<PublicCard> => {
+    const qs = fromSource ? `?from=${encodeURIComponent(fromSource)}` : '';
+    const res = await request<{ data: PublicCard }>(`/card/${encodeURIComponent(qrToken)}${qs}`);
     return res.data;
   },
+
+  getAppleWalletPassUrl: (qrToken: string): string =>
+    `${API_BASE}/card/${encodeURIComponent(qrToken)}/wallet/apple`,
+
+  createGoogleWalletLink: (qrToken: string) =>
+    request<{ configured: boolean; save_url: string }>(
+      `/card/${encodeURIComponent(qrToken)}/wallet/google`,
+      { method: 'POST' }
+    ),
+
+  checkProximity: (
+    qrToken: string,
+    payload: { latitude: number; longitude: number; lang?: 'ar' | 'en' }
+  ) =>
+    request<{
+      in_range: boolean;
+      triggered: boolean;
+      distance_meters?: number;
+      radius_meters?: number;
+      reason?: string;
+      notification?: { title: string; body: string; url: string };
+    }>(`/card/${encodeURIComponent(qrToken)}/proximity-check`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 
   subscribePush: (
     qrToken: string,
@@ -99,7 +135,7 @@ export const api = {
     ),
 
   redeemWithPin: (qrToken: string, payload: { pin: string; wash_type?: WashType }) =>
-    request<{ message: string; card: PublicCard }>(
+    request<{ message: string; receipt: WashReceipt; card: PublicCard }>(
       `/card/${encodeURIComponent(qrToken)}/redeem-pin`,
       { method: 'POST', body: JSON.stringify(payload) }
     ),
@@ -115,10 +151,25 @@ export const api = {
 
   me: () => request<{ user: AdminUser }>('/admin/me', {}, true),
 
-  // Dashboard
+  // Dashboard & Analytics
   getStats: () => request<DashboardStats>('/admin/dashboard/stats', {}, true),
+  getAnalytics: () => request<AdminAnalytics>('/admin/analytics', {}, true),
 
-  // Vehicles
+  // Vehicles & Fast Cashier Scan
+  fastLookupVehicle: (tokenOrQuery: string) =>
+    request<{ vehicle: Vehicle; duplicate_today: boolean }>(
+      `/admin/vehicles/scan/${encodeURIComponent(tokenOrQuery.trim())}`,
+      {},
+      true
+    ),
+
+  getVehicleDetail: (id: number) =>
+    request<{
+      data: Vehicle;
+      recent_washes: WashReceipt[];
+      sibling_vehicles: { data: Vehicle[] } | Vehicle[];
+    }>(`/admin/vehicles/${id}`, {}, true),
+
   getVehicles: async (filter: VehicleFilter, search: string): Promise<Vehicle[]> => {
     const params = new URLSearchParams();
     if (filter && filter !== 'all') params.set('filter', filter);
@@ -164,15 +215,24 @@ export const api = {
   deleteVehicle: (id: number) =>
     request<{ message: string }>(`/admin/vehicles/${id}`, { method: 'DELETE' }, true),
 
-  logWash: (id: number, payload: { wash_type: WashType; notes?: string }) =>
-    request<{ message: string; reward_unlocked: boolean; vehicle: Vehicle }>(
+  logWash: (
+    id: number,
+    payload: { wash_type: WashType; notes?: string; force_duplicate?: boolean }
+  ) =>
+    request<{
+      message: string;
+      reward_unlocked: boolean;
+      off_peak_applied?: boolean;
+      receipt: WashReceipt;
+      vehicle: Vehicle;
+    }>(
       `/admin/vehicles/${id}/wash`,
       { method: 'POST', body: JSON.stringify(payload) },
       true
     ),
 
   redeemFreeWash: (id: number, payload: { wash_type?: WashType; notes?: string } = {}) =>
-    request<{ message: string; vehicle: Vehicle }>(
+    request<{ message: string; receipt: WashReceipt; vehicle: Vehicle }>(
       `/admin/vehicles/${id}/redeem`,
       { method: 'POST', body: JSON.stringify(payload) },
       true

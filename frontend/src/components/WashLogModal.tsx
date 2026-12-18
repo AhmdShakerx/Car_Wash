@@ -1,12 +1,13 @@
-import { Droplets, Gift, X } from 'lucide-react';
+import { AlertTriangle, Droplets, Gift, X } from 'lucide-react';
 import { useState } from 'react';
 import { WASH_TYPE_LABELS, type Vehicle, type WashType } from '../types/api';
 
 interface WashLogModalProps {
   vehicle: Vehicle;
   isSubmitting: boolean;
+  duplicateWarning?: string | null;
   onClose: () => void;
-  onLogWash: (washType: WashType, notes: string) => void;
+  onLogWash: (washType: WashType, notes: string, forceDuplicate?: boolean) => void;
   onRedeemFree: (washType: WashType, notes: string) => void;
 }
 
@@ -15,6 +16,7 @@ const WASH_TYPES: WashType[] = ['exterior', 'interior', 'full', 'steam'];
 export function WashLogModal({
   vehicle,
   isSubmitting,
+  duplicateWarning,
   onClose,
   onLogWash,
   onRedeemFree,
@@ -30,6 +32,7 @@ export function WashLogModal({
             <h3 className="text-base font-bold text-charcoal">تسجيل غسلة جديدة</h3>
             <p className="mt-0.5 text-xs text-slateMuted">
               {vehicle.owner_name} — {vehicle.car_model}
+              {vehicle.plate_number ? ` (${vehicle.plate_number})` : ''}
             </p>
           </div>
           <button
@@ -42,6 +45,32 @@ export function WashLogModal({
         </div>
 
         <div className="mt-4 space-y-4">
+          {/* Pre-warn badge if vehicle already washed today */}
+          {(vehicle.washed_today || duplicateWarning) && (
+            <div className="rounded-control border border-terracotta/40 bg-terracotta-soft p-3 text-xs text-terracotta">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div>
+                  <div className="font-bold">تنبيه منع التكرار لنفس اليوم</div>
+                  <p className="mt-0.5 leading-relaxed text-charcoal/85">
+                    {duplicateWarning ||
+                      'تم تسجيل غسلة لهذه السيارة اليوم بالفعل. تأكد قبل تسجيل غسلة ثانية لنفس اليوم.'}
+                  </p>
+                </div>
+              </div>
+              {duplicateWarning && (
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => onLogWash(washType, notes, true)}
+                  className="btn-danger mt-2.5 w-full py-1.5 text-xs"
+                >
+                  <span>تأكيد التسجيل رغم التكرار (تجاوز التحذير)</span>
+                </button>
+              )}
+            </div>
+          )}
+
           <div>
             <label className="mb-2 block text-xs font-semibold text-charcoal">نوع الغسيل</label>
             <div className="grid grid-cols-2 gap-2">
@@ -102,7 +131,7 @@ export function WashLogModal({
             <button
               type="button"
               disabled={isSubmitting}
-              onClick={() => onLogWash(washType, notes)}
+              onClick={() => onLogWash(washType, notes, false)}
               className="btn-primary"
             >
               <Droplets className="h-4 w-4" />

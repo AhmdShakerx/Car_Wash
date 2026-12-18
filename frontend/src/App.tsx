@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './hooks/useAuth';
+import { AdminAnalyticsPage } from './pages/AdminAnalyticsPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminNotificationsPage } from './pages/AdminNotificationsPage';
@@ -39,6 +40,14 @@ export function App() {
         element={
           <ProtectedAdminRoute>
             <AdminDashboardPage />
+          </ProtectedAdminRoute>
+        }
+      />
+      <Route
+        path="/admin/analytics"
+        element={
+          <ProtectedAdminRoute>
+            <AdminAnalyticsPage />
           </ProtectedAdminRoute>
         }
       />

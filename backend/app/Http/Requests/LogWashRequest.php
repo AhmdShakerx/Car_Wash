@@ -18,6 +18,7 @@ class LogWashRequest extends FormRequest
         return [
             'wash_type' => ['required', 'string', Rule::in(WashType::values())],
             'notes' => ['nullable', 'string', 'max:500'],
+            'force_duplicate' => ['sometimes', 'boolean'],
         ];
     }
 }

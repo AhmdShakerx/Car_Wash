@@ -6,7 +6,9 @@ import { api } from '../lib/api';
 import type { NotificationStatus, NotificationType } from '../types/api';
 
 const TYPE_LABELS: Record<NotificationType, string> = {
-  inactivity: 'تذكير غياب',
+  inactivity: 'تذكير غياب (مرحلة 1)',
+  inactivity_stage2: 'عرض غياب (مرحلة 2)',
+  proximity: 'اقتراب جغرافي (100م)',
   manual_broadcast: 'إشعار جماعي',
   car_ready: 'السيارة جاهزة',
   reward_unlocked: 'فتح غسلة مجانية',
@@ -82,8 +84,10 @@ export function AdminNotificationsPage() {
             >
               <option value="">كل الأنواع</option>
               <option value="car_ready">السيارة جاهزة</option>
+              <option value="proximity">اقتراب جغرافي (100م)</option>
               <option value="manual_broadcast">إشعار جماعي</option>
-              <option value="inactivity">تذكير غياب</option>
+              <option value="inactivity">تذكير غياب (مرحلة 1)</option>
+              <option value="inactivity_stage2">عرض غياب (مرحلة 2)</option>
               <option value="reward_unlocked">فتح غسلة مجانية</option>
             </select>
 

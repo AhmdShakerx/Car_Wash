@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\SendVehicleNotificationJob;
+use App\Models\LoyaltySetting;
 use App\Models\NotificationLog;
 use App\Models\Vehicle;
 use App\Notifications\Channels\NotificationChannelInterface;
@@ -14,11 +15,29 @@ class NotificationService
         private readonly NotificationChannelInterface $channel,
     ) {}
 
-    public function renderTemplate(string $template, Vehicle $vehicle): string
+    public function renderTemplate(string $template, Vehicle $vehicle, ?LoyaltySetting $settings = null): string
     {
+        $settings ??= LoyaltySetting::current();
+        $remaining = $vehicle->remainingWashesForFree($settings->paid_washes_required);
+        $daysAbsent = $vehicle->daysSinceLastWash() ?? 0;
+
         return str_replace(
-            ['{customer_name}', '{car_model}', '{plate_number}'],
-            [$vehicle->owner_name, $vehicle->car_model, $vehicle->plate_number ?? ''],
+            [
+                '{customer_name}',
+                '{car_model}',
+                '{plate_number}',
+                '{washes_remaining}',
+                '{days_absent}',
+                '{total_washes}',
+            ],
+            [
+                $vehicle->owner_name,
+                $vehicle->car_model,
+                $vehicle->plate_number ?? '',
+                (string) $remaining,
+                (string) $daysAbsent,
+                (string) $vehicle->total_washes,
+            ],
             $template
         );
     }
@@ -33,8 +52,9 @@ class NotificationService
         string $bodyTemplate,
         bool $sendNow = false
     ): NotificationLog {
-        $resolvedTitle = $this->renderTemplate($title, $vehicle);
-        $resolvedBody = $this->renderTemplate($bodyTemplate, $vehicle);
+        $settings = LoyaltySetting::current();
+        $resolvedTitle = $this->renderTemplate($title, $vehicle, $settings);
+        $resolvedBody = $this->renderTemplate($bodyTemplate, $vehicle, $settings);
 
         $hasSubscription = $vehicle->pushSubscriptions()->exists();
 

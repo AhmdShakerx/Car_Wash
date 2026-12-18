@@ -8,6 +8,7 @@ use App\Models\NotificationLog;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Wash;
+use App\Services\Wallet\WalletPassSyncService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,12 +16,14 @@ class LoyaltyService
 {
     public function __construct(
         private readonly NotificationService $notifications,
+        private readonly WalletPassSyncService $walletSync,
     ) {}
 
     /**
-     * Log a paid wash, increment stamps, and unlock free wash if threshold is reached.
+     * Log a paid wash, apply off-peak bonuses if active, increment stamps,
+     * unlock free wash if threshold is reached, and push live Wallet updates.
      *
-     * @return array{vehicle: Vehicle, wash: Wash, reward_unlocked: bool}
+     * @return array{vehicle: Vehicle, wash: Wash, reward_unlocked: bool, off_peak_applied: bool}
      */
     public function logPaidWash(
         Vehicle $vehicle,
@@ -30,8 +33,30 @@ class LoyaltyService
     ): array {
         $settings = LoyaltySetting::current();
         $rewardUnlocked = false;
+        $isOffPeak = $settings->isOffPeakNow();
 
-        $wash = DB::transaction(function () use ($vehicle, $washType, $actor, $notes, $settings, &$rewardUnlocked): Wash {
+        $stampsAwarded = 1;
+        $discountPercent = 0;
+
+        if ($isOffPeak) {
+            if ($settings->off_peak_bonus_type === 'extra_stamp') {
+                $stampsAwarded += max(1, (int) $settings->off_peak_bonus_value);
+            } elseif ($settings->off_peak_bonus_type === 'discount_percent') {
+                $discountPercent = min(100, max(1, (int) $settings->off_peak_bonus_value));
+            }
+        }
+
+        $wash = DB::transaction(function () use (
+            $vehicle,
+            $washType,
+            $actor,
+            $notes,
+            $settings,
+            $isOffPeak,
+            $stampsAwarded,
+            $discountPercent,
+            &$rewardUnlocked
+        ): Wash {
             /** @var Vehicle $locked */
             $locked = Vehicle::query()->lockForUpdate()->findOrFail($vehicle->id);
 
@@ -39,6 +64,9 @@ class LoyaltyService
                 'vehicle_id' => $locked->id,
                 'wash_type' => $washType->value,
                 'is_free' => false,
+                'stamps_awarded' => $stampsAwarded,
+                'is_off_peak_bonus' => $isOffPeak,
+                'discount_percent' => $discountPercent,
                 'notes' => $notes,
                 'logged_by_user_id' => $actor?->id,
                 'created_at' => now(),
@@ -48,8 +76,8 @@ class LoyaltyService
             $locked->last_wash_at = $wash->created_at;
             $locked->last_wash_type = $washType->value;
 
-            // Advance stamps; if vehicle already reached threshold, unlock free wash(es)
-            $locked->current_stamps += 1;
+            // Advance stamps; if vehicle reached threshold, unlock free wash(es)
+            $locked->current_stamps += $stampsAwarded;
 
             if ($locked->free_washes_available === 0 && $locked->current_stamps >= $settings->paid_washes_required) {
                 $locked->free_washes_available += $settings->free_washes_granted;
@@ -74,10 +102,19 @@ class LoyaltyService
             );
         }
 
+        // Push live update to Apple Wallet (APNs) & Google Wallet (REST PATCH)
+        $remaining = $vehicle->remainingWashesForFree($settings->paid_washes_required);
+        $walletHeader = $rewardUnlocked ? 'غسلتك المجانية جاهزة!' : 'تم تسجيل غسلة جديدة';
+        $walletBody = $rewardUnlocked
+            ? "مبروك يا {$vehicle->owner_name}! لديك غسلة مجانية جاهزة لسيارتك ({$vehicle->car_model})."
+            : "رصيدك الحالي {$vehicle->current_stamps}/{$settings->paid_washes_required} — باقي {$remaining} غسلات على المجانية.";
+        $this->walletSync->dispatchPassSync($vehicle, $walletHeader, $walletBody);
+
         return [
             'vehicle' => $vehicle,
             'wash' => $wash,
             'reward_unlocked' => $rewardUnlocked,
+            'off_peak_applied' => $isOffPeak,
         ];
     }
 
@@ -108,6 +145,9 @@ class LoyaltyService
                 'vehicle_id' => $locked->id,
                 'wash_type' => $washType->value,
                 'is_free' => true,
+                'stamps_awarded' => 0,
+                'is_off_peak_bonus' => false,
+                'discount_percent' => 100,
                 'notes' => $notes ?? 'استبدال غسلة مجانية',
                 'logged_by_user_id' => $actor?->id,
                 'created_at' => now(),
@@ -131,6 +171,12 @@ class LoyaltyService
 
         $vehicle->refresh();
 
+        $this->walletSync->dispatchPassSync(
+            $vehicle,
+            'تم استبدال الغسلة المجانية',
+            "شكراً لزيارتك يا {$vehicle->owner_name}! بدأت دورة طوابع جديدة لسيارتك ({$vehicle->car_model})."
+        );
+
         return [
             'vehicle' => $vehicle,
             'wash' => $wash,
@@ -138,12 +184,45 @@ class LoyaltyService
     }
 
     /**
-     * Update loyalty rules without resetting or corrupting existing customers' stamps.
-     * Any vehicle that now meets or exceeds the new paid_washes_required unlocks its free wash immediately.
+     * Build a structured Digital Receipt for a logged or redeemed wash.
+     */
+    public function formatReceipt(Wash $wash, Vehicle $vehicle, ?LoyaltySetting $settings = null): array
+    {
+        $settings ??= LoyaltySetting::current();
+        $washEnum = WashType::tryFrom($wash->wash_type);
+
+        return [
+            'receipt_number' => $wash->receipt_number ?? ('CW-' . $wash->id),
+            'wash_id' => $wash->id,
+            'wash_type' => $wash->wash_type,
+            'wash_type_label' => $washEnum?->labelAr() ?? $wash->wash_type,
+            'is_free' => (bool) $wash->is_free,
+            'stamps_awarded' => (int) ($wash->stamps_awarded ?? ($wash->is_free ? 0 : 1)),
+            'is_off_peak_bonus' => (bool) ($wash->is_off_peak_bonus ?? false),
+            'discount_percent' => (int) ($wash->discount_percent ?? 0),
+            'notes' => $wash->notes,
+            'created_at' => ($wash->created_at ?? now())->toIso8601String(),
+            'owner_name' => $vehicle->owner_name,
+            'car_model' => $vehicle->car_model,
+            'plate_number' => $vehicle->plate_number,
+            'current_stamps' => $vehicle->current_stamps,
+            'paid_washes_required' => $settings->paid_washes_required,
+            'free_washes_available' => $vehicle->free_washes_available,
+            'remaining_for_free' => $vehicle->remainingWashesForFree($settings->paid_washes_required),
+            'is_vip' => $vehicle->isVip($settings->vip_washes_threshold),
+            'vip_tier_label' => $vehicle->isVip($settings->vip_washes_threshold) ? $settings->vip_tier_label : null,
+        ];
+    }
+
+    /**
+     * Update loyalty rules, geofence coordinates, inactivity templates, or promos
+     * without resetting or corrupting existing customers' stamps, and sync active Wallet passes.
      */
     public function updateSettings(array $attributes): LoyaltySetting
     {
         $settings = LoyaltySetting::current();
+        $previousPromoTitle = $settings->is_promo_active ? $settings->active_promo_title : null;
+
         $settings->fill($attributes);
         $settings->save();
 
@@ -166,7 +245,34 @@ class LoyaltyService
             );
         }
 
+        // Propagate promo / geofence / loyalty rule updates to Apple & Google Wallet passes
+        $newPromoTitle = $settings->is_promo_active ? $settings->active_promo_title : null;
+        $promoChanged = $newPromoTitle && $newPromoTitle !== $previousPromoTitle;
+
+        $this->walletSync->syncAllActivePassesOnSettingsChange(
+            $settings,
+            $promoChanged ? 'عرض جديد من المغسلة!' : null,
+            $promoChanged ? ($settings->active_promo_title . ($settings->active_promo_description ? ' — ' . $settings->active_promo_description : '')) : null
+        );
+
         return $settings;
+    }
+
+    /**
+     * Calculate Haversine distance in meters between two GPS coordinates.
+     */
+    public function calculateDistanceMeters(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadius = 6371000.0; // meters
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * (sin($dLng / 2) ** 2);
+
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
+        return round($earthRadius * $c, 2);
     }
 
     /**

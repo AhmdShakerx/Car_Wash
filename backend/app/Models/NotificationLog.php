@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class NotificationLog extends Model
 {
     public const TYPE_INACTIVITY = 'inactivity';
+    public const TYPE_INACTIVITY_STAGE2 = 'inactivity_stage2';
+    public const TYPE_PROXIMITY = 'proximity';
     public const TYPE_MANUAL_BROADCAST = 'manual_broadcast';
     public const TYPE_CAR_READY = 'car_ready';
     public const TYPE_REWARD_UNLOCKED = 'reward_unlocked';
