@@ -156,12 +156,18 @@ export const api = {
   getAnalytics: () => request<AdminAnalytics>('/admin/analytics', {}, true),
 
   // Vehicles & Fast Cashier Scan
-  fastLookupVehicle: (tokenOrQuery: string) =>
-    request<{ vehicle: Vehicle; duplicate_today: boolean }>(
-      `/admin/vehicles/scan/${encodeURIComponent(tokenOrQuery.trim())}`,
+  fastLookupVehicle: (tokenOrQuery: string) => {
+    let cleanQuery = tokenOrQuery.trim();
+    if (cleanQuery.includes('/c/')) {
+      const afterCard = cleanQuery.split('/c/').pop() || cleanQuery;
+      cleanQuery = afterCard.split(/[?#/]/)[0]?.trim() || cleanQuery;
+    }
+    return request<{ vehicle: Vehicle; duplicate_today: boolean }>(
+      `/admin/vehicles/scan/${encodeURIComponent(cleanQuery)}`,
       {},
       true
-    ),
+    );
+  },
 
   getVehicleDetail: (id: number) =>
     request<{

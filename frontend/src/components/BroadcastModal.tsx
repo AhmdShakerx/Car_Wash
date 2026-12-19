@@ -1,4 +1,4 @@
-import { Send, X } from 'lucide-react';
+import { Loader2, Send, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface BroadcastModalProps {
@@ -10,19 +10,19 @@ interface BroadcastModalProps {
 
 const PRESETS = [
   {
-    label: 'المغسلة فاضية دلوقتي',
+    label: 'المغسلة متاحة الآن',
     title: 'المغسلة فاضية دلوقتي!',
-    body: 'يا {customer_name}، المغسلة فاضية دلوقتي، تعالَ بعربيتك ({car_model}) من غير أي انتظار!',
+    body: 'يا {customer_name}، المغسلة متاحة الآن بدون انتظار — تفضل بزيارتنا بسيارتك ({car_model})!',
   },
   {
-    label: 'تذكير غسلة قريبة من المجانية',
-    title: 'باقي غسلة واحدة على المجانية',
-    body: 'يا {customer_name}، عربيتك ({car_model}) قربت تاخد غسلتها المجانية! مستنيينك النهاردة.',
+    label: 'تذكير باقي غسلة واحدة',
+    title: 'باقي غسلة واحدة على المجانية ★',
+    body: 'يا {customer_name}، سيارتك ({car_model}) على بُعد زيارة واحدة فقط من الغسلة المجانية!',
   },
   {
     label: 'عرض خاص اليوم',
     title: 'عرض خاص لعملائنا المميزين',
-    body: 'إزيك يا {customer_name}، خصم خاص اليوم على غسيل البخار والتنظيف الداخلي لعربيتك ({car_model}).',
+    body: 'أهلاً يا {customer_name}، استمتع بعرض خاص اليوم على الغسيل الشامل والبخار لسيارتك ({car_model}).',
   },
 ];
 
@@ -34,7 +34,7 @@ export function BroadcastModal({
 }: BroadcastModalProps) {
   const [title, setTitle] = useState('المغسلة فاضية دلوقتي!');
   const [body, setBody] = useState(
-    'يا {customer_name}، المغسلة فاضية دلوقتي، تعالَ من غير انتظار.'
+    'يا {customer_name}، المغسلة متاحة الآن بدون انتظار — تفضل بزيارتنا!'
   );
 
   const insertToken = (token: string) => {
@@ -47,20 +47,31 @@ export function BroadcastModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/40 p-4">
-      <div className="surface-card w-full max-w-lg p-5">
-        <div className="flex items-start justify-between border-b border-hairline pb-3">
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4 animate-backdrop-fade"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-sheet-up w-full max-w-lg rounded-t-[24px] border border-hairlineStrong bg-carbon p-5 shadow-cardLux sm:rounded-panel"
+      >
+        <div className="mb-1 flex justify-center sm:hidden">
+          <span className="h-1 w-10 rounded-full bg-white/15" />
+        </div>
+
+        <div className="flex items-start justify-between border-b border-hairline pb-3.5">
           <div>
-            <h3 className="text-base font-bold text-charcoal">
+            <h3 className="text-base font-bold text-ivory num-tabular">
               إرسال إشعار جماعي ({selectedCount} عميل)
             </h3>
-            <p className="mt-0.5 text-xs text-slateMuted">
-              يُرسل الإشعار مباشرة للمشتركين ويُسجّل في سجل الإشعارات.
+            <p className="mt-0.5 text-xs text-silver">
+              يُرسل الإشعار الفوري مباشرة للمشتركين ويُوثّق في سجل الإشعارات.
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-control p-1 text-slateMuted hover:bg-stoneBg hover:text-charcoal"
+            className="rounded-control p-1.5 text-silver hover:bg-graphite hover:text-ivory"
             aria-label="إغلاق"
           >
             <X className="h-4 w-4" />
@@ -69,7 +80,10 @@ export function BroadcastModal({
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <div className="mb-1.5 text-xs font-semibold text-charcoal">قوالب سريعة</div>
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ivory">
+              <Sparkles className="h-3.5 w-3.5 text-champagne" />
+              <span>قوالب جاهزة</span>
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {PRESETS.map((preset) => (
                 <button
@@ -79,7 +93,7 @@ export function BroadcastModal({
                     setTitle(preset.title);
                     setBody(preset.body);
                   }}
-                  className="rounded-control border border-hairline bg-stoneBg px-2.5 py-1 text-xs font-medium text-charcoal transition-colors hover:border-asphalt hover:bg-asphalt-soft"
+                  className="rounded-control border border-hairline bg-graphite/80 px-3 py-1.5 text-xs font-medium text-ivory transition-colors hover:border-champagne/40 hover:text-champagne-light"
                 >
                   {preset.label}
                 </button>
@@ -88,7 +102,7 @@ export function BroadcastModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-charcoal">عنوان الإشعار</label>
+            <label className="mb-1.5 block text-xs font-semibold text-ivory">عنوان الإشعار</label>
             <input
               required
               maxLength={160}
@@ -99,21 +113,21 @@ export function BroadcastModal({
           </div>
 
           <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-semibold text-charcoal">نص الرسالة</label>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
+              <label className="text-xs font-semibold text-ivory">نص الرسالة</label>
               <div className="flex items-center gap-1.5 text-[11px]">
-                <span className="text-slateMuted">إدراج متغير:</span>
+                <span className="text-pewter">متغيرات:</span>
                 <button
                   type="button"
                   onClick={() => insertToken('{customer_name}')}
-                  className="rounded border border-hairline bg-stoneBg px-1.5 py-0.5 font-mono text-[11px] text-asphalt hover:bg-asphalt-soft"
+                  className="rounded border border-hairline bg-graphite px-1.5 py-0.5 font-mono text-[11px] text-champagne-light hover:border-champagne/40"
                 >
                   {'{customer_name}'}
                 </button>
                 <button
                   type="button"
                   onClick={() => insertToken('{car_model}')}
-                  className="rounded border border-hairline bg-stoneBg px-1.5 py-0.5 font-mono text-[11px] text-asphalt hover:bg-asphalt-soft"
+                  className="rounded border border-hairline bg-graphite px-1.5 py-0.5 font-mono text-[11px] text-champagne-light hover:border-champagne/40"
                 >
                   {'{car_model}'}
                 </button>
@@ -129,13 +143,22 @@ export function BroadcastModal({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-hairline pt-3">
+          <div className="flex items-center justify-end gap-2 border-t border-hairline pt-3.5">
             <button type="button" onClick={onClose} className="btn-secondary">
               إلغاء
             </button>
-            <button type="submit" disabled={isSubmitting} className="btn-primary">
-              <Send className="h-4 w-4" />
-              <span>{isSubmitting ? 'جاري الإرسال...' : `إرسال لـ ${selectedCount} عميل`}</span>
+            <button type="submit" disabled={isSubmitting} className="btn-primary num-tabular">
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>جاري الإرسال...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" />
+                  <span>إرسال لـ {selectedCount} عميل</span>
+                </>
+              )}
             </button>
           </div>
         </form>

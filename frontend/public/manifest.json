@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "بطاقة الولاء الرقمية — مغسلة السيارات",
+  "name": "بطاقة الولاء الرقمية — العناية بالسيارات",
   "short_name": "بطاقة الغسيل",
   "description": "تابع طوابع غسيل سيارتك، الغسلات المجانية، وتنبيهات جاهزية السيارة.",
   "lang": "ar",
@@ -8,8 +8,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#F4F2EE",
-  "theme_color": "#1F4E5F",
+  "background_color": "#0A0D10",
+  "theme_color": "#0A0D10",
   "icons": [
     {
       "src": "/icon.svg",

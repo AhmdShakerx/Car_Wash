@@ -1,9 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
-  <rect width="192" height="192" rx="36" fill="#1F4E5F"/>
-  <rect x="16" y="16" width="160" height="160" rx="24" stroke="#FCFBF9" stroke-opacity="0.22" stroke-width="2"/>
-  <path d="M52 114L62 82C64.4 74.5 71.3 69.5 79.2 69.5H112.8C120.7 69.5 127.6 74.5 130 82L140 114" stroke="#FCFBF9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="44" y="106" width="104" height="30" rx="10" fill="#FCFBF9"/>
-  <circle cx="66" cy="121" r="7" fill="#1F4E5F"/>
-  <circle cx="126" cy="121" r="7" fill="#1F4E5F"/>
-  <path d="M96 40C96 40 84 53 84 60C84 66.6 89.4 72 96 72C102.6 72 108 66.6 108 60C108 53 96 40 96 40Z" fill="#B87327"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="192" y2="192" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#142B34"/>
+      <stop offset="100%" stop-color="#0A0D10"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="60" y1="36" x2="132" y2="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8CC99"/>
+      <stop offset="100%" stop-color="#C29B59"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="40" fill="url(#bg)"/>
+  <rect x="14" y="14" width="164" height="164" rx="28" stroke="url(#gold)" stroke-opacity="0.32" stroke-width="1.5"/>
+  <path d="M50 116L61 83C63.6 75.2 70.9 70 79.1 70H112.9C121.1 70 128.4 75.2 131 83L142 116" stroke="#F4F3EF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="42" y="108" width="108" height="30" rx="11" fill="#F4F3EF"/>
+  <circle cx="65" cy="123" r="6.5" fill="#0F171E"/>
+  <circle cx="127" cy="123" r="6.5" fill="#0F171E"/>
+  <path d="M96 36C96 36 84 49.5 84 57C84 63.6 89.4 69 96 69C102.6 69 108 63.6 108 57C108 49.5 96 36 96 36Z" fill="url(#gold)"/>
 </svg>

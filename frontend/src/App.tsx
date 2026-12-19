@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './hooks/useAuth';
 import { AdminAnalyticsPage } from './pages/AdminAnalyticsPage';
@@ -12,8 +13,11 @@ function ProtectedAdminRoute({ children }: { children: React.ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-stoneBg text-sm text-slateMuted">
-        جاري التحقق من الجلسة...
+      <div className="flex min-h-screen items-center justify-center bg-obsidian text-sm text-silver">
+        <div className="flex items-center gap-2.5 rounded-card border border-hairline bg-carbon px-5 py-3.5 shadow-cardLux">
+          <Loader2 className="h-4 w-4 animate-spin text-champagne" />
+          <span>جاري التحقق من جلسة الإدارة...</span>
+        </div>
       </div>
     );
   }

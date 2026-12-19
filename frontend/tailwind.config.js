@@ -4,38 +4,60 @@ export default {
   theme: {
     extend: {
       colors: {
-        stoneBg: '#F4F2EE',
-        alabaster: '#FCFBF9',
-        hairline: '#DDD8CE',
-        charcoal: '#181A1B',
-        slateMuted: '#5C6266',
-        asphalt: {
-          DEFAULT: '#1F4E5F',
-          hover: '#183E4C',
-          soft: '#EBF2F4',
+        obsidian: '#0A0D10',
+        carbon: '#11161C',
+        graphite: '#171E26',
+        slateSurface: '#1D2630',
+        ivory: '#F4F3EF',
+        silver: '#9CA6B2',
+        pewter: '#68737F',
+        hairline: 'rgba(255, 255, 255, 0.08)',
+        hairlineStrong: 'rgba(255, 255, 255, 0.15)',
+        petrol: {
+          DEFAULT: '#1A4B5C',
+          deep: '#12333F',
+          hover: '#225E73',
+          accent: '#63B8D1',
+          soft: 'rgba(46, 125, 152, 0.16)',
         },
-        amberBrush: {
-          DEFAULT: '#B87327',
-          hover: '#9C601F',
-          soft: '#F8EFE3',
+        champagne: {
+          DEFAULT: '#D4AF70',
+          light: '#EAD0A1',
+          deep: '#B68E4D',
+          soft: 'rgba(212, 175, 112, 0.13)',
+          border: 'rgba(212, 175, 112, 0.34)',
         },
-        sage: {
-          DEFAULT: '#2E6F5E',
-          hover: '#24594B',
-          soft: '#EAF3F0',
+        emeraldLux: {
+          DEFAULT: '#38B88E',
+          hover: '#2B9974',
+          soft: 'rgba(56, 184, 142, 0.13)',
+          border: 'rgba(56, 184, 142, 0.28)',
         },
-        terracotta: {
-          DEFAULT: '#A63A3A',
-          hover: '#8B2F2F',
-          soft: '#F7EAEA',
+        crimsonLux: {
+          DEFAULT: '#E25C5C',
+          hover: '#C84646',
+          soft: 'rgba(226, 92, 92, 0.13)',
+          border: 'rgba(226, 92, 92, 0.3)',
         },
       },
       fontFamily: {
         sans: ['"IBM Plex Sans Arabic"', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       borderRadius: {
-        card: '12px',
-        control: '8px',
+        card: '16px',
+        panel: '20px',
+        control: '10px',
+      },
+      boxShadow: {
+        specular: 'inset 0 1px 0 0 rgba(255, 255, 255, 0.06)',
+        cardLux:
+          'inset 0 1px 0 0 rgba(255, 255, 255, 0.07), 0 18px 40px -18px rgba(0, 0, 0, 0.65)',
+        champagneGlow:
+          'inset 0 1px 0 0 rgba(234, 208, 161, 0.3), 0 0 28px -6px rgba(212, 175, 112, 0.38)',
+      },
+      transitionTimingFunction: {
+        snappy: 'cubic-bezier(0.22, 1, 0.36, 1)',
       },
     },
   },
