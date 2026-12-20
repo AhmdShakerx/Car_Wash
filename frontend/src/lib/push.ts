@@ -148,7 +148,7 @@ export async function sendLocalTestNotification(carModel?: string): Promise<bool
         await reg.showNotification(title, {
           body,
           icon: '/icon.svg',
-          badge: '/icon.svg',
+          badge: '/icons/badge-monochrome.png',
           dir: 'rtl',
           lang: 'ar',
           tag: 'carwash-test-notification',

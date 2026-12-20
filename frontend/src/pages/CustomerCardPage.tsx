@@ -122,7 +122,7 @@ export function CustomerCardPage() {
                 reg.showNotification(res.notification!.title, {
                   body: res.notification!.body,
                   icon: '/icon.svg',
-                  badge: '/icon.svg',
+                  badge: '/icons/badge-monochrome.png',
                   dir: 'rtl',
                   lang: 'ar',
                   tag: `carwash-proximity-${token}`,
