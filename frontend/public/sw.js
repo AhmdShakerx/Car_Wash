@@ -1,6 +1,6 @@
 /* Service Worker for Car Wash Digital Loyalty PWA & Web Push Notifications */
 
-const CACHE_NAME = 'carwash-loyalty-v4';
+const CACHE_NAME = 'carwash-loyalty-v5';
 const APP_SHELL = ['/', '/manifest.json', '/icon.svg', '/icons/badge-monochrome.png'];
 
 self.addEventListener('install', (event) => {

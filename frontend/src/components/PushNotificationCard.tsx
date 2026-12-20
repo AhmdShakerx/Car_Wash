@@ -269,7 +269,11 @@ export function PushNotificationCard({
                   <strong className="font-semibold text-ivory" dir="ltr">
                     Add to Home Screen
                   </strong>{' '}
-                  <span className="text-ivory/90">(إضافة للشاشة الرئيسية)</span>.
+                  <span className="text-ivory/90">(إضافة للشاشة الرئيسية)</span> وتأكد أن خيار{' '}
+                  <strong className="font-semibold text-champagne-light" dir="ltr">
+                    Open as Web App
+                  </strong>{' '}
+                  مفعّل ثم اضغط <strong className="text-ivory">Add</strong>.
                 </div>
               </li>
 
@@ -279,8 +283,12 @@ export function PushNotificationCard({
                   3
                 </span>
                 <div className="leading-relaxed text-silver">
-                  افتح الكارت من الأيقونة الجديدة على الشاشة الرئيسية واضغط{' '}
-                  <strong className="font-bold text-ivory">تفعيل الإشعارات</strong>.
+                  أغلق Safari وافتح الكارت من <strong className="text-ivory">الأيقونة الجديدة على الشاشة الرئيسية</strong>، ثم اضغط{' '}
+                  <strong className="font-bold text-ivory">فعّل الإشعارات الآن</strong> لتظهر لك رسالة{' '}
+                  <strong className="text-emeraldLux" dir="ltr">
+                    Allow
+                  </strong>
+                  .
                 </div>
               </li>
             </ol>

@@ -19,12 +19,14 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array {
 }
 
 export function isPushSupported(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    'serviceWorker' in navigator &&
-    'PushManager' in window &&
-    'Notification' in window
-  );
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return false;
+  }
+  const hasPushManager =
+    'PushManager' in window ||
+    (typeof ServiceWorkerRegistration !== 'undefined' &&
+      'pushManager' in ServiceWorkerRegistration.prototype);
+  return 'serviceWorker' in navigator && 'Notification' in window && hasPushManager;
 }
 
 export function isIosDevice(): boolean {
