@@ -145,6 +145,37 @@
   }
 }
 
+@keyframes bellSubtle {
+  0%,
+  72%,
+  100% {
+    transform: rotate(0deg);
+  }
+  78% {
+    transform: rotate(12deg);
+  }
+  84% {
+    transform: rotate(-10deg);
+  }
+  90% {
+    transform: rotate(6deg);
+  }
+  95% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes stateSwap {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .animate-stamp-pop {
   animation: stampPop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -161,12 +192,23 @@
   animation: toastSlideIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.animate-bell-subtle {
+  transform-origin: top center;
+  animation: bellSubtle 4.2s ease-in-out infinite;
+}
+
+.animate-state-swap {
+  animation: stateSwap 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .membership-card::after,
   .animate-stamp-pop,
   .animate-sheet-up,
   .animate-backdrop-fade,
-  .animate-toast-in {
+  .animate-toast-in,
+  .animate-bell-subtle,
+  .animate-state-swap {
     animation: none !important;
     transition: none !important;
   }

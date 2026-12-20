@@ -1,15 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Bell,
-  BellRing,
   Calendar,
   Car,
-  Check,
   CheckCircle2,
   ChevronLeft,
   Clock,
-  Compass,
-  Copy,
   Crown,
   Download,
   Gift,
@@ -17,11 +12,8 @@ import {
   Loader2,
   MapPin,
   Megaphone,
-  PlusSquare,
   Receipt,
-  Share,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   Wallet,
   X,
@@ -29,11 +21,12 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { DigitalReceiptModal } from '../components/DigitalReceiptModal';
+import { PushNotificationCard } from '../components/PushNotificationCard';
 import { CustomerCardSkeleton } from '../components/Skeleton';
 import { StampGrid } from '../components/StampGrid';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { ApiError, api } from '../lib/api';
-import { isPushSupported, subscribeBrowserToPush } from '../lib/push';
+import { subscribeBrowserToPush } from '../lib/push';
 import { WASH_TYPE_LABELS, type WashReceipt, type WashType } from '../types/api';
 
 function formatArabicDate(iso: string): string {
@@ -61,32 +54,6 @@ function detectPlatform(): 'ios' | 'android' | 'other' {
   return 'other';
 }
 
-async function copyTextSafe(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fallback for restricted in-app WebViews
-  }
-
-  try {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', 'true');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    const ok = document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
 export function CustomerCardPage() {
   const { token = '' } = useParams();
   const [searchParams] = useSearchParams();
@@ -99,7 +66,6 @@ export function CustomerCardPage() {
   const [pushError, setPushError] = useState<string | null>(null);
   const [walletNotice, setWalletNotice] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
 
   const [geoStatus, setGeoStatus] = useState<'idle' | 'watching' | 'in_range' | 'denied'>('idle');
   const [geoBanner, setGeoBanner] = useState<{ title: string; body: string } | null>(null);
@@ -210,16 +176,6 @@ export function CustomerCardPage() {
     );
   };
 
-  const handleCopyCardLink = async () => {
-    const url = typeof window !== 'undefined' ? window.location.href : '';
-    if (!url) return;
-    const ok = await copyTextSafe(url);
-    if (ok) {
-      setLinkCopied(true);
-      setTimeout(() => setLinkCopied(false), 2400);
-    }
-  };
-
   const handleAddToAppleWallet = () => {
     const card = cardQuery.data;
     if (!card) return;
@@ -306,16 +262,6 @@ export function CustomerCardPage() {
   }
 
   const card = cardQuery.data;
-  const pushSupported = isPushSupported();
-  const isSubscribed =
-    pushStatus === 'subscribed' ||
-    (card.push.has_active_subscription &&
-      typeof Notification !== 'undefined' &&
-      Notification.permission === 'granted');
-
-  const needsIosHomeScreenGuide =
-    !isSubscribed && ((platform === 'ios' && !pwa.isInstalled) || !pushSupported);
-
   const appleConfigured = Boolean(card.wallet?.apple.configured);
   const googleConfigured = Boolean(card.wallet?.google.configured);
   const rewardUnlocked = card.loyalty.free_washes_available > 0;
@@ -702,166 +648,17 @@ export function CustomerCardPage() {
         </section>
 
         {/* PUSH NOTIFICATIONS + SMART iOS SAFARI / HOME SCREEN MINI-GUIDE */}
-        <section className="surface-card space-y-3.5 p-4">
-          {isSubscribed ? (
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-emeraldLux-border bg-emeraldLux-soft text-emeraldLux">
-                <BellRing className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-sm font-bold text-emeraldLux">الإشعارات الفورية مفعّلة ✓</div>
-                <p className="mt-0.5 text-xs text-silver">
-                  سيصلك إشعار فوري فور جاهزية سيارتك للاستلام أو عند توفر مكافأة جديدة.
-                </p>
-              </div>
-            </div>
-          ) : needsIosHomeScreenGuide ? (
-            /* Friendly iOS / In-App Browser Mini-Guide (replaces disabled-looking button) */
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-champagne-border bg-champagne-soft text-champagne-light">
-                  <Bell className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-ivory">تفعيل تنبيهات جاهزية السيارة على آيفون</div>
-                  <p className="mt-0.5 text-xs leading-relaxed text-silver">
-                    لتلقي إشعارات فورية على iPhone عند انتهاء الغسيل، اتبع الخطوات السريعة التالية:
-                  </p>
-                </div>
-              </div>
-
-              {/* Highlighted Step Flow Pill */}
-              <div className="rounded-card border border-champagne/25 bg-obsidian/75 p-3.5 space-y-3">
-                <div className="rounded-control border border-white/[0.06] bg-graphite/70 px-3 py-2 text-center text-[11px] font-bold tracking-tight text-champagne-light">
-                  افتح الرابط في Safari ⬅ Add to Home Screen ⬅ فعّل الإشعارات
-                </div>
-
-                <ol className="space-y-2 text-xs text-silver">
-                  <li className="flex items-center gap-2.5">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-champagne/35 bg-champagne-soft text-[10px] font-bold text-champagne-light num-tabular">
-                      1
-                    </span>
-                    <Compass className="h-3.5 w-3.5 shrink-0 text-petrol-accent" />
-                    <span>
-                      افتح رابط البطاقة في متصفح <strong className="text-ivory">Safari</strong>
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-champagne/35 bg-champagne-soft text-[10px] font-bold text-champagne-light num-tabular">
-                      2
-                    </span>
-                    <PlusSquare className="h-3.5 w-3.5 shrink-0 text-petrol-accent" />
-                    <span>
-                      اضغط مشاركة <Share className="mx-0.5 inline h-3 w-3 text-ivory" /> ثم{' '}
-                      <strong className="text-ivory" dir="ltr">
-                        Add to Home Screen
-                      </strong>
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-champagne/35 bg-champagne-soft text-[10px] font-bold text-champagne-light num-tabular">
-                      3
-                    </span>
-                    <BellRing className="h-3.5 w-3.5 shrink-0 text-emeraldLux" />
-                    <span>
-                      افتح البطاقة من شاشتك الرئيسية واضغط{' '}
-                      <strong className="text-ivory">فعّل الإشعارات</strong>
-                    </span>
-                  </li>
-                </ol>
-
-                <button
-                  type="button"
-                  onClick={handleCopyCardLink}
-                  className="btn-secondary w-full text-xs"
-                >
-                  {linkCopied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-emeraldLux" />
-                      <span className="text-emeraldLux">تم نسخ الرابط — الصقه في Safari</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5 text-champagne" />
-                      <span>نسخ رابط البطاقة لفتحه في Safari</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-petrol-accent/25 bg-petrol-soft text-petrol-accent">
-                  <Bell className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-ivory">تنبيهات جاهزية السيارة والعروض</div>
-                  <p className="mt-0.5 text-xs leading-relaxed text-silver">
-                    فعّل الإشعارات الفورية ليصلك تنبيه فور انتهاء غسيل سيارتك أو فتح مكافأة مجانية.
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                disabled={pushStatus === 'loading'}
-                onClick={handleEnablePush}
-                className="btn-primary w-full text-xs"
-              >
-                {pushStatus === 'loading' ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>جاري تفعيل الإشعارات...</span>
-                  </>
-                ) : (
-                  <>
-                    <Bell className="h-4 w-4" />
-                    <span>تفعيل الإشعارات الفورية</span>
-                  </>
-                )}
-              </button>
-
-              {pushError && (
-                <p className="rounded-control border border-crimsonLux-border bg-crimsonLux-soft px-3 py-2 text-xs font-medium text-crimsonLux">
-                  {pushError}
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Optional PWA Proximity Alert Toggle (~100m around Car Wash) */}
-          {card.geofence?.enabled && (
-            <div className="border-t border-hairline pt-3">
-              {geoStatus === 'in_range' ? (
-                <div className="flex items-center gap-2 text-xs font-semibold text-emeraldLux num-tabular">
-                  <MapPin className="h-4 w-4 shrink-0" />
-                  <span>أنت الآن ضمن نطاق المغسلة ({card.geofence.radius_meters} متر) — أهلاً بك!</span>
-                </div>
-              ) : geoStatus === 'watching' ? (
-                <div className="flex items-center gap-2 text-xs text-silver num-tabular">
-                  <MapPin className="h-4 w-4 shrink-0 text-emeraldLux" />
-                  <span>تنبيه الاقتراب الذكي ({card.geofence.radius_meters}م) مفعّل ✓</span>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs text-silver num-tabular">
-                    <Smartphone className="h-4 w-4 shrink-0 text-petrol-accent" />
-                    <span>تذكير ذكي عند الاقتراب من المغسلة ({card.geofence.radius_meters}م)</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleEnableProximity}
-                    className="btn-secondary min-h-[34px] shrink-0 px-3 py-1.5 text-[11px]"
-                  >
-                    <MapPin className="h-3.5 w-3.5 text-champagne" />
-                    <span>تفعيل</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </section>
+        <PushNotificationCard
+          carModel={card.car_model}
+          hasActiveSubscription={card.push.has_active_subscription}
+          pushStatus={pushStatus}
+          pushError={pushError}
+          appleWalletConfigured={appleConfigured}
+          geofence={card.geofence}
+          geoStatus={geoStatus}
+          onEnablePush={handleEnablePush}
+          onEnableProximity={handleEnableProximity}
+        />
 
         {/* Multi-Vehicle Switcher (Linked Cars under same customer phone) */}
         {card.linked_vehicles && card.linked_vehicles.length > 0 && (
